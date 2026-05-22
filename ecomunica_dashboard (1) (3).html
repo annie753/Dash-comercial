@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ecomunica — Painel Comercial</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f12;
+    --surface: #141720;
+    --surface2: #1c2030;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --faint: #3a3f50;
+    --accent: #4f8ef7;
+    --accent2: #6ee7b7;
+    --warn: #fbbf24;
+    --danger: #f87171;
+    --green: #34d399;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; }
+  body { min-height: 100vh; }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+  .logo { font-family: var(--mono); font-size: 13px; color: var(--muted); letter-spacing: .08em; }
+  .logo span { color: var(--accent); }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  #last-update { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  button {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    transition: background .15s, border-color .15s;
+  }
+  button:hover { background: var(--faint); border-color: rgba(255,255,255,.2); }
+  button:active { transform: scale(.98); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #3b7de8; }
+
+  #app { padding: 28px 32px 60px; max-width: 1100px; margin: 0 auto; }
+
+  .loading-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 60vh; gap: 16px; text-align: center;
+  }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-label { color: var(--muted); font-size: 13px; font-family: var(--mono); }
+  .loading-step { color: var(--faint); font-size: 11px; font-family: var(--mono); }
+
+  .error-state {
+    background: rgba(248,113,113,.08);
+    border: 1px solid rgba(248,113,113,.25);
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 40px;
+    color: var(--danger);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .error-state pre { margin-top: 12px; font-size: 11px; opacity: .7; white-space: pre-wrap; word-break: break-all; }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin: 32px 0 12px;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  .grid { display: grid; gap: 10px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 720px) { .g4,.g3,.g2 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px) { .g4,.g3,.g2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .card-title {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    letter-spacing: .06em;
+    margin-bottom: 6px;
+  }
+  .card-val {
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .card-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .big-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+  }
+  .big-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .big-card-title { font-size: 14px; font-weight: 500; }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 6px;
+  }
+  .b-green { background: rgba(52,211,153,.15); color: #34d399; }
+  .b-amber { background: rgba(251,191,36,.12); color: #fbbf24; }
+  .b-red   { background: rgba(248,113,113,.12); color: #f87171; }
+  .b-blue  { background: rgba(79,142,247,.12);  color: #4f8ef7; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    letter-spacing: .05em;
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  td.num { font-family: var(--mono); text-align: right; }
+  th.num { text-align: right; }
+
+  .trend-up   { color: var(--green); }
+  .trend-down { color: var(--danger); }
+
+  .alert-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    margin-bottom: 8px;
+  }
+  .alert-row:last-child { margin-bottom: 0; }
+  .alert-red  { background: rgba(248,113,113,.08); border: 1px solid rgba(248,113,113,.2); color: #fca5a5; }
+  .alert-amber{ background: rgba(251,191,36,.07);  border: 1px solid rgba(251,191,36,.2);  color: #fcd34d; }
+  .alert-icon { font-size: 14px; margin-top: 1px; flex-shrink: 0; }
+
+  .funnel-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .funnel-row:last-child { margin-bottom: 0; }
+  .funnel-lbl { width: 90px; font-size: 11px; color: var(--muted); font-family: var(--mono); flex-shrink: 0; }
+  .funnel-track {
+    flex: 1; height: 20px;
+    background: var(--surface2);
+    border-radius: 4px; overflow: hidden;
+  }
+  .funnel-fill {
+    height: 100%;
+    border-radius: 4px;
+    display: flex; align-items: center;
+    padding: 0 8px;
+    font-size: 10px;
+    font-family: var(--mono);
+    font-weight: 500;
+    white-space: nowrap;
+    color: rgba(255,255,255,.8);
+    transition: width .6s ease;
+  }
+  .funnel-val { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 64px; text-align: right; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+  .progress-wrap { background: var(--surface2); border-radius: 4px; height: 6px; margin-top: 8px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; background: var(--accent); transition: width .6s; }
+
+  .highlight-card {
+    background: linear-gradient(135deg, rgba(79,142,247,.12), rgba(110,231,183,.06));
+    border: 1px solid rgba(79,142,247,.25);
+  }
+
+  .tip-box {
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-top: 10px;
+  }
+  .tip-box strong { color: var(--text); }
+
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">eco<span>munica</span> · painel comercial</div>
+  <div class="header-right">
+    <span id="last-update">—</span>
+    <button id="btn-refresh" class="primary" onclick="loadDashboard()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      atualizar dados
+    </button>
+  </div>
+</header>
+
+<div id="app">
+  <div class="loading-state" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-label">carregando painel...</div>
+    <div class="loading-step" id="loading-step">conectando ao Google Drive</div>
+  </div>
+</div>
+
+<script>
+const SPREADSHEET_ID = '1QwF9A12044LqOHM6PdUEQGRYGInCekKJILJP4mYIWbk';
+const CONTRACTS_ID   = '1uItMMGbUBzbYiZOjE3JiyspCZ02pFGyT';
+const API_URL = 'https://api.anthropic.com/v1/messages';
+
+const SYSTEM_PROMPT = `Você é um analisador de dados comerciais da Ecomunica.
+Receberá o conteúdo bruto de duas planilhas e deve retornar APENAS um objeto JSON válido, sem markdown, sem explicação, sem texto extra.
+
+Regras de negócio:
+- "Renovação" = cliente ativo cujo contrato vence em 2026
+- "Novo Cliente" = empresa que nunca foi cliente
+- "Upselling" = serviço adicional para cliente ativo
+- Status da planilha: "5. Fechada", "5. Perdidas", "2. Enviada", "1. Identificando Oportunidade", "3. Paradas", "4. Quente"
+- Propostas abertas = status que NÃO é "5. Fechada" nem "5. Perdidas"
+
+PERÍODO A CONSIDERAR:
+- visao_geral, por_tipo, funil, quem_trouxe, quem_fechou: apenas propostas com data de criação entre 01/01/2026 e hoje (ano corrente 2026 completo, de janeiro até hoje)
+- Uma proposta é de 2026 se o campo "Data de criação" contém o ano 2026 (ex: "15/01/2026", "03/03/2026", etc.)
+- NÃO filtrar por ID — usar somente a data de criação
+
+TAXAS DE CONVERSÃO — calcule a média real dos últimos 12 meses a partir dos dados da planilha:
+- Para cada tipo (Renovação, Novo Cliente, Upselling, Job novo), calcule: propostas fechadas / total de propostas criadas nos últimos 12 meses (junho/2025 a maio/2026 aproximadamente)
+- Se não houver dados suficientes, use: Renovação 50%, Upselling 57%, Job novo 25%, Novo Cliente 12%
+- Retorne as taxas calculadas em conv_pct (por tipo) e em conversao_por_tipo
+
+Retorne EXATAMENTE este JSON (sem campos extras, sem comentários):
+{
+  "atualizado_em": "DD/MM/YYYY HH:MM",
+  "visao_geral": {
+    "total_propostas": 0,
+    "fechadas": 0,
+    "perdidas": 0,
+    "abertas": 0,
+    "valor_pipeline": 0
+  },
+  "por_tipo": {
+    "renovacao":   { "criadas": 0, "fechadas": 0, "abertas": 0, "conv_pct": 50, "ticket_medio": 290000, "prazo_dias": 77 },
+    "novo_cliente":{ "criadas": 0, "fechadas": 0, "abertas": 0, "conv_pct": 12, "ticket_medio": 198000, "prazo_dias": 68 },
+    "upselling":   { "criadas": 0, "fechadas": 0, "abertas": 0, "conv_pct": 57, "ticket_medio": 122000, "prazo_dias": 36 },
+    "job_novo":    { "criadas": 0, "fechadas": 0, "abertas": 0, "conv_pct": 25, "ticket_medio": 30000,  "prazo_dias": 42 }
+  },
+  "funil": {
+    "identificando": 0,
+    "enviadas": 0,
+    "fechadas": 0,
+    "perdidas": 0,
+    "valor_enviadas": 0,
+    "valor_fechadas": 0,
+    "valor_perdidas": 0
+  },
+  "quem_trouxe": [
+    { "nome": "", "qtd": 0, "valor": 0 }
+  ],
+  "quem_fechou": [
+    { "nome": "", "qtd": 0, "valor": 0 }
+  ],
+  "conversao_por_tipo": [
+    { "tipo": "Renovação",    "conv_12m": 50, "conv_2024": 45, "prazo": 77, "ticket": 290000 },
+    { "tipo": "Upselling",    "conv_12m": 57, "conv_2024": 73, "prazo": 36, "ticket": 122000 },
+    { "tipo": "Job novo",     "conv_12m": 25, "conv_2024": 33, "prazo": 42, "ticket": 30000  },
+    { "tipo": "Novo Cliente", "conv_12m": 12, "conv_2024": 18, "prazo": 68, "ticket": 198000 }
+  ],
+  "base_garantida": {
+    "contratos_ativos": 3841127,
+    "pendentes_assinar": 386281,
+    "renovacoes_confirmadas": 352848,
+    "total": 4580256
+  },
+  "alertas": [
+    { "nivel": "red",   "texto": "" },
+    { "nivel": "amber", "texto": "" }
+  ],
+  "renovacoes_2026": [
+    { "cliente": "", "vence": "", "valor_mes": 0, "urgencia": "" }
+  ]
+}`;
+
+async function fetchSpreadsheets() {
+  setStep('lendo planilha de propostas...');
+  const r1 = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01', 'anthropic-beta': 'mcp-client-2025-04-04' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 500,
+      mcp_servers: [{ type: 'url', url: 'https://drivemcp.googleapis.com/mcp/v1', name: 'gdrive' }],
+      messages: [{ role: 'user', content: `Leia o arquivo Google Drive com fileId "${SPREADSHEET_ID}" e retorne o conteúdo bruto completo. Não resuma, não interprete.` }]
+    })
+  });
+  const d1 = await r1.json();
+  const sheet1 = extractText(d1);
+
+  setStep('lendo planilha de contratos...');
+  const r2 = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01', 'anthropic-beta': 'mcp-client-2025-04-04' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 500,
+      mcp_servers: [{ type: 'url', url: 'https://drivemcp.googleapis.com/mcp/v1', name: 'gdrive' }],
+      messages: [{ role: 'user', content: `Leia o arquivo Google Drive com fileId "${CONTRACTS_ID}" e retorne o conteúdo bruto completo. Não resuma, não interprete.` }]
+    })
+  });
+  const d2 = await r2.json();
+  const sheet2 = extractText(d2);
+
+  return { sheet1, sheet2 };
+}
+
+function extractText(data) {
+  if (!data || !data.content) return '';
+  return data.content
+    .filter(b => b.type === 'text' || b.type === 'mcp_tool_result')
+    .map(b => {
+      if (b.type === 'text') return b.text;
+      if (b.type === 'mcp_tool_result') return (b.content || []).map(c => c.text || '').join('\n');
+      return '';
+    })
+    .join('\n');
+}
+
+async function analyzeData(sheet1, sheet2) {
+  setStep('analisando dados com Claude...');
+  const resp = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 3000,
+      system: SYSTEM_PROMPT,
+      messages: [{
+        role: 'user',
+        content: `PLANILHA DE PROPOSTAS:\n${sheet1.slice(0, 40000)}\n\n---\n\nPLANILHA DE CONTRATOS:\n${sheet2.slice(0, 10000)}\n\nRetorne apenas o JSON.`
+      }]
+    })
+  });
+  const d = await resp.json();
+  const raw = extractText(d);
+  const match = raw.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error('Resposta da API não contém JSON válido.\n\n' + raw.slice(0, 500));
+  return JSON.parse(match[0]);
+}
+
+function fmt(n) {
+  if (n >= 1e6) return 'R$ ' + (n/1e6).toFixed(2).replace('.',',') + 'M';
+  if (n >= 1e3) return 'R$ ' + (n/1e3).toFixed(0) + 'k';
+  return 'R$ ' + n.toFixed(0);
+}
+function pct(a,b) { if (!b) return 0; return Math.round(a/b*100); }
+
+function setStep(msg) {
+  const el = document.getElementById('loading-step');
+  if (el) el.textContent = msg;
+}
+
+function renderDashboard(data) {
+  const vg = data.visao_geral;
+  const pt = data.por_tipo;
+  const fn = data.funil;
+  const gc = data.base_garantida;
+
+  const convColor = (v) => v >= 40 ? 'b-green' : v >= 20 ? 'b-amber' : 'b-red';
+  const trendIcon = (a,b) => a > b ? `<span class="trend-up">↑ +${a-b}pp</span>` : `<span class="trend-down">↓ −${b-a}pp</span>`;
+
+  const alertsHtml = (data.alertas || []).filter(a => a.texto).map(a =>
+    `<div class="alert-row alert-${a.nivel}"><span class="alert-icon">${a.nivel==='red'?'⚠':'◉'}</span><span>${a.texto}</span></div>`
+  ).join('');
+
+  const renovHtml = (data.renovacoes_2026 || []).slice(0,8).map(r =>
+    `<tr>
+      <td>${r.cliente}</td>
+      <td class="num">${r.vence}</td>
+      <td class="num">${fmt(r.valor_mes)}/mês</td>
+      <td style="text-align:right"><span class="badge ${r.urgencia==='urgente'?'b-red':r.urgencia==='alta'?'b-amber':'b-blue'}">${r.urgencia}</span></td>
+    </tr>`
+  ).join('');
+
+  const quemTrouxeHtml = (data.quem_trouxe || []).slice(0,6).map(p =>
+    `<tr><td>${p.nome}</td><td class="num">${p.qtd}</td><td class="num">${fmt(p.valor)}</td></tr>`
+  ).join('');
+
+  const quemFechouHtml = (data.quem_fechou || []).slice(0,6).map(p =>
+    `<tr><td>${p.nome}</td><td class="num">${p.qtd}</td><td class="num">${fmt(p.valor)}</td></tr>`
+  ).join('');
+
+  const convHtml = (data.conversao_por_tipo || []).map(c =>
+    `<tr>
+      <td>${c.tipo}</td>
+      <td><span class="badge ${convColor(c.conv_12m)}">${c.conv_12m}%</span></td>
+      <td class="num">${c.conv_2024}%</td>
+      <td class="num">${trendIcon(c.conv_12m, c.conv_2024)}</td>
+      <td class="num">${c.prazo} dias</td>
+      <td class="num">${fmt(c.ticket)}</td>
+    </tr>`
+  ).join('');
+
+  const maxFunil = Math.max(fn.enviadas||0, fn.fechadas||0, fn.perdidas||1, 1);
+  const funil = [
+    { lbl: 'identificando', n: fn.identificando||0, val: 0,                   cor: '#3a3f50' },
+    { lbl: 'enviadas',      n: fn.enviadas||0,       val: fn.valor_enviadas||0, cor: '#3266ad' },
+    { lbl: 'fechadas ✓',   n: fn.fechadas||0,        val: fn.valor_fechadas||0, cor: '#3B6D11' },
+    { lbl: 'perdidas ✗',   n: fn.perdidas||0,        val: fn.valor_perdidas||0, cor: '#7f1d1d' },
+  ];
+  const funilHtml = funil.map(f =>
+    `<div class="funnel-row">
+      <div class="funnel-lbl">${f.lbl}</div>
+      <div class="funnel-track">
+        <div class="funnel-fill" style="width:${Math.max(8, pct(f.n, maxFunil+1))}%;background:${f.cor}">
+          ${f.n > 0 ? f.n + ' prop.' : ''}
+        </div>
+      </div>
+      <div class="funnel-val">${f.val > 0 ? fmt(f.val) : '—'}</div>
+    </div>`
+  ).join('');
+
+  const tipoCard = (key, label) => {
+    const t = pt[key] || {};
+    const cl = convColor(t.conv_pct || 0);
+    return `<div class="big-card">
+      <div class="big-card-header">
+        <span class="big-card-title">${label}</span>
+        <span class="badge ${cl}">${t.conv_pct||0}% conv. (12m)</span>
+      </div>
+      <div class="grid g3" style="gap:8px;margin-bottom:12px">
+        <div class="card" style="padding:12px 14px">
+          <div class="card-title">criadas</div>
+          <div class="card-val" style="font-size:20px">${t.criadas||0}</div>
+        </div>
+        <div class="card" style="padding:12px 14px">
+          <div class="card-title">fechadas</div>
+          <div class="card-val" style="font-size:20px">${t.fechadas||0}</div>
+        </div>
+        <div class="card" style="padding:12px 14px">
+          <div class="card-title">abertas</div>
+          <div class="card-val" style="font-size:20px">${t.abertas||0}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <div class="card" style="flex:1;padding:10px 12px">
+          <div class="card-title">ticket médio</div>
+          <div style="font-size:15px;font-weight:500;margin-top:2px">${fmt(t.ticket_medio||0)}</div>
+        </div>
+        <div class="card" style="flex:1;padding:10px 12px">
+          <div class="card-title">prazo médio</div>
+          <div style="font-size:15px;font-weight:500;margin-top:2px">${t.prazo_dias||0} dias</div>
+        </div>
+      </div>
+    </div>`;
+  };
+
+  const html = `
+    <div class="section-label">visão geral 2026 — jan/26 a hoje</div>
+    <div class="grid g4">
+      <div class="card">
+        <div class="card-title">propostas criadas</div>
+        <div class="card-val">${vg.total_propostas||0}</div>
+        <div class="card-sub">jan/26 a hoje</div>
+      </div>
+      <div class="card">
+        <div class="card-title">fechadas</div>
+        <div class="card-val">${vg.fechadas||0}</div>
+        <div class="card-sub"><span class="badge b-amber">${pct(vg.fechadas, vg.total_propostas)}% conv. geral</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">perdidas</div>
+        <div class="card-val">${vg.perdidas||0}</div>
+        <div class="card-sub">${pct(vg.perdidas, vg.total_propostas)}% das propostas</div>
+      </div>
+      <div class="card">
+        <div class="card-title">pipeline aberto</div>
+        <div class="card-val">${vg.abertas||0}</div>
+        <div class="card-sub">${fmt(vg.valor_pipeline||0)} em jogo</div>
+      </div>
+    </div>
+
+    <hr class="divider">
+    <div class="section-label">por tipo de proposta — 2026</div>
+    <div class="grid g2">
+      ${tipoCard('renovacao','renovações')}
+      ${tipoCard('novo_cliente','novos clientes')}
+    </div>
+    <div class="grid g2" style="margin-top:10px">
+      ${tipoCard('upselling','upselling')}
+      ${tipoCard('job_novo','job novo')}
+    </div>
+
+    <hr class="divider">
+    <div class="section-label">funil de vendas — 2026</div>
+    <div class="big-card">
+      ${funilHtml}
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);font-family:var(--mono)">
+        Valor esperado pipeline (com taxas reais):
+        <strong style="color:var(--text)">
+          ${fmt(
+            ((fn.valor_enviadas||0)*0.12/2 +
+             (fn.valor_enviadas||0)*0.25/4 +
+             (fn.valor_enviadas||0)*0.50/6 +
+             (fn.valor_enviadas||0)*0.57/3) || ((vg.valor_pipeline||0)*0.18)
+          )}
+        </strong>
+      </div>
+    </div>
+
+    <hr class="divider">
+    <div class="section-label">taxa de conversão — média 12 meses vs 2024</div>
+    <div class="big-card">
+      <table>
+        <thead><tr>
+          <th>tipo</th>
+          <th>conv. (12m)</th>
+          <th class="num">conv. 2024</th>
+          <th class="num">tendência</th>
+          <th class="num">prazo médio</th>
+          <th class="num">ticket médio</th>
+        </tr></thead>
+        <tbody>${convHtml}</tbody>
+      </table>
+    </div>
+
+    <hr class="divider">
+    <div class="section-label">quem trouxe / quem fechou — 2026</div>
+    <div class="grid g2">
+      <div class="big-card">
+        <div class="card-title" style="margin-bottom:12px">quem criou propostas — 2026</div>
+        <table>
+          <thead><tr><th>pessoa</th><th class="num">qtd</th><th class="num">valor</th></tr></thead>
+          <tbody>${quemTrouxeHtml}</tbody>
+        </table>
+      </div>
+      <div class="big-card">
+        <div class="card-title" style="margin-bottom:12px">quem fechou propostas — 2026</div>
+        <table>
+          <thead><tr><th>pessoa</th><th class="num">qtd</th><th class="num">valor</th></tr></thead>
+          <tbody>${quemFechouHtml}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <hr class="divider">
+    <div class="section-label">base garantida 2026 — meta R$ 7,5M</div>
+    <div class="grid g4">
+      <div class="card">
+        <div class="card-title">contratos ativos</div>
+        <div class="card-val" style="font-size:20px">${fmt(gc.contratos_ativos||0)}</div>
+        <div class="card-sub">assinados</div>
+      </div>
+      <div class="card">
+        <div class="card-title">pendentes assinar</div>
+        <div class="card-val" style="font-size:20px">${fmt(gc.pendentes_assinar||0)}</div>
+        <div class="card-sub">Kaiken + Mustela</div>
+      </div>
+      <div class="card">
+        <div class="card-title">renovações confirmadas</div>
+        <div class="card-val" style="font-size:20px">${fmt(gc.renovacoes_confirmadas||0)}</div>
+        <div class="card-sub">DMC + Toyota</div>
+      </div>
+      <div class="card highlight-card">
+        <div class="card-title" style="color:#4f8ef7">base total estimada</div>
+        <div class="card-val" style="font-size:20px;color:#4f8ef7">${fmt(gc.total||0)}</div>
+        <div class="card-sub" style="color:#4f8ef7">receita garantida 2026</div>
+      </div>
+    </div>
+    <div class="big-card" style="margin-top:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-size:12px;color:var(--muted);font-family:var(--mono)">progresso da meta anual 2026</div>
+        <div style="font-size:12px;font-family:var(--mono);color:var(--text)">${Math.round((gc.total||0)/7500000*100)}% de R$ 7,5M</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-fill" style="width:${Math.min(100,Math.round((gc.total||0)/7500000*100))}%"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--muted);font-family:var(--mono)">
+        <span>garantido: ${fmt(gc.total||0)}</span>
+        <span style="color:var(--danger)">falta: ${fmt(Math.max(0,7500000-(gc.total||0)))}</span>
+      </div>
+    </div>
+
+    <hr class="divider">
+    <div class="section-label">renovações em 2026 — calendário de ação</div>
+    <div class="big-card">
+      <table>
+        <thead><tr>
+          <th>cliente</th>
+          <th class="num">vence</th>
+          <th class="num">valor/mês</th>
+          <th class="num">urgência</th>
+        </tr></thead>
+        <tbody>${renovHtml}</tbody>
+      </table>
+    </div>
+
+    <hr class="divider">
+    <div class="section-label">alertas — onde mover o ponteiro</div>
+    <div class="big-card">
+      ${alertsHtml || '<div style="color:var(--muted);font-size:13px">Nenhum alerta crítico no momento.</div>'}
+      <div class="tip-box">
+        <strong>Ritmo atual:</strong> ~8 props/mês &nbsp;|&nbsp;
+        <strong>Meta realista:</strong> 10–15/mês &nbsp;|&nbsp;
+        <strong>Deadline real:</strong> agosto/26 — após set/26 não entra caixa em 2026<br>
+        <strong>1 renovação em maio</strong> = equivale a 3,7 propostas NC criadas em maio
+      </div>
+    </div>
+
+    <div style="margin-top:10px;font-family:var(--mono);font-size:10px;color:var(--faint);text-align:right">
+      dados lidos diretamente do Google Drive · atualizado em ${data.atualizado_em || new Date().toLocaleString('pt-BR')}
+    </div>
+  `;
+
+  document.getElementById('app').innerHTML = html;
+  document.getElementById('last-update').textContent = 'atualizado ' + (data.atualizado_em || new Date().toLocaleString('pt-BR'));
+}
+
+function renderError(msg) {
+  document.getElementById('app').innerHTML = `
+    <div class="error-state">
+      <strong>Erro ao carregar dados</strong><br>
+      Verifique se você está autenticado no Claude.ai com o Google Drive conectado,
+      e se as planilhas ainda existem.<br>
+      <pre>${msg}</pre>
+      <br>
+      <button onclick="loadDashboard()">tentar novamente</button>
+    </div>`;
+  document.getElementById('btn-refresh').disabled = false;
+}
+
+async function loadDashboard() {
+  document.getElementById('btn-refresh').disabled = true;
+  document.getElementById('app').innerHTML = `
+    <div class="loading-state" id="loading">
+      <div class="spinner"></div>
+      <div class="loading-label">carregando painel...</div>
+      <div class="loading-step" id="loading-step">conectando ao Google Drive</div>
+    </div>`;
+  try {
+    const { sheet1, sheet2 } = await fetchSpreadsheets();
+    if (!sheet1 || sheet1.length < 100) throw new Error('Planilha de propostas veio vazia ou inacessível. Verifique autenticação Google Drive.');
+    const data = await analyzeData(sheet1, sheet2);
+    renderDashboard(data);
+  } catch(e) {
+    renderError(e.message || String(e));
+  } finally {
+    const btn = document.getElementById('btn-refresh');
+    if (btn) btn.disabled = false;
+  }
+}
+
+loadDashboard();
+</script>
+</body>
+</html>
